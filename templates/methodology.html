@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Methodology - AGR-04{% endblock %}
+{% block content %}
+<h1>About &amp; Methodology</h1>
+<div class="card"><h3>Dataset source</h3>
+<p>{{ C.DATASET_CREDIT }}, "IoT Agriculture 2024", <a href="{{ C.DATASET_URL }}">{{ C.DATASET_URL }}</a>. License: {{ C.DATASET_LICENSE }} (attribution, no derivatives). The original file is never modified; all cleaning happens in code and outputs are written separately.</p></div>
+<div class="card"><h3>Unique filter</h3><p>Valid timestamps from <b>{{ C.FILTER_START }}</b> to <b>{{ C.FILTER_END }}</b> (January 2024). Applied at stage 3, after timestamp parsing and before cleaning.</p></div>
+<div class="card"><h3>Pipeline stages</h3>
+<ol>
+<li><b>Load</b> the CSV and verify required columns.</li>
+<li><b>Standardize</b>: parse timestamps, convert numerics, rename the misspelled <code>tempreature</code> column, log conversion failures.</li>
+<li><b>Filter</b> to the approved window.</li>
+<li><b>Clean</b>: remove exact duplicate records; flag humidity of exactly 0 % as invalid (set to missing, never imputed); aggregate irregular bursts to a 5-minute grid using the median per bin; fan state is the majority state within a bin.</li>
+<li><b>Analyze</b> with NumPy: count, mean, median, SD, variance (sample, ddof = 1), skewness (g1 = m3 / m2<sup>3/2</sup>), range, IQR, IQR-rule outliers (1.5 x IQR), Pearson and Spearman correlation, one-hour rolling SD, group comparison (Fan ON vs Fan OFF).</li>
+<li><b>Visualize</b> four static graphs and two Matplotlib HTML animations from the same analysis frame.</li>
+<li><b>Present</b> in protected Flask views; <b>Export</b> to <code>outputs/</code>.</li>
+</ol></div>
+<div class="card"><h3>Limitations</h3>
+<ul>
+<li>One greenhouse and one month; results describe this sample only.</li>
+<li>Temperature and humidity are stored as whole numbers, which limits resolution.</li>
+<li>No sensor-ID column: comparisons are between operating conditions, not sensor locations.</li>
+<li>Fan state appears to follow a temperature rule, so the groups are not independent conditions; differences are not fan effects.</li>
+<li>The time zone of the timestamps is undocumented. Long stretches of near-zero or constant humidity may be sensor issues, which the data cannot confirm.</li>
+<li>Statistical outliers are not automatically faults.</li>
+</ul></div>
+<div class="card"><h3>Relationship to the paper</h3><p>The IEEE paper reports exactly the numbers shown on the dashboard, computed from the same subset and definitions. The application extends the Laboratory Activity 10 Flask foundation (models, forms, authentication).</p></div>
+{% endblock %}

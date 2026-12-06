@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - AGR-04{% endblock %}
+{% block main_class %}wrap wide{% endblock %}
+{% macro stat(label, s, unit) %}
+<tr><th>{{ label }}</th><td>{{ s.n }}</td><td>{{ s.mean|f }}</td><td>{{ s.median|f }}</td><td>{{ s.std|f }}</td><td>{{ s.variance|f }}</td><td>{{ s.skewness|f }}</td><td>{{ s.iqr|f }}</td><td>{{ s.range|f }}</td><td>{{ s.outliers_total }}</td></tr>
+{% endmacro %}
+{% block content %}
+<div class="row between">
+  <div><p class="eyebrow">{{ C.TOPIC_ID }} &middot; Research dashboard</p><h1>{{ C.TITLE }}</h1></div>
+  <form method="post" action="{{ url_for('run_analysis') }}" data-busy="Running analysis... this takes several seconds">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">Run analysis</button>
+  </form>
+</div>
+{% if not data %}
+  <div class="card"><h3>No results yet</h3><p>Press <b>Run analysis</b> to generate the statistics, graphs and animations from the approved dataset.</p></div>
+{% else %}
+{% set m = data.meta %}{% set c = data.cleaning %}{% set r = data.results %}{% set t = data.interpretation %}
+<section class="grid4">
+  <div class="card kpi"><span>Dataset</span><b>IoT Agriculture 2024</b><small>{{ m.license }}</small></div>
+  <div class="card kpi"><span>Selected subset</span><b>January 2024</b><small>{{ m.filter }}</small></div>
+  <div class="card kpi"><span>Observations analysed</span><b>{{ c.final_rows }}</b><small>5-min grid, from {{ c.raw_rows }} raw rows</small></div>
+  <div class="card kpi"><span>Last run</span><b>{{ data.timings.total_seconds }} s</b><small>{{ m.generated_at }}</small></div>
+</section>
+
+<section class="card"><h2>Cleaning summary</h2>
+<ul class="tight">
+<li>Raw rows: <b>{{ c.raw_rows }}</b>; unparseable timestamps excluded: <b>{{ c.excluded_invalid_timestamp }}</b>; outside January 2024: <b>{{ c.excluded_outside_window }}</b>; retained by filter: <b>{{ c.rows_after_filter }}</b>.</li>
+<li>Exact duplicates removed: <b>{{ c.exact_duplicates_removed }}</b>; invalid humidity (0 %) set missing: <b>{{ c.invalid_humidity_zero_flagged }}</b>; final 5-minute observations: <b>{{ c.final_rows }}</b> ({{ c.empty_5min_bins }} empty bins).</li>
+</ul><a href="{{ url_for('dataset') }}">Full cleaning table and data preview &rarr;</a></section>
+
+<section class="card"><h2>Descriptive statistics</h2>
+<div class="scroll"><table><thead><tr><th>Variable</th><th>n</th><th>Mean</th><th>Median</th><th>SD</th><th>Variance</th><th>Skew</th><th>IQR</th><th>Range</th><th>IQR outliers</th></tr></thead><tbody>
+{{ stat('Temperature (°C)', r.variables.temperature) }}{{ stat('Humidity (%)', r.variables.humidity) }}
+{% for k, g in r.groups.items() %}{{ stat(k ~ ' temperature (°C)', g.temperature) }}{{ stat(k ~ ' humidity (%)', g.humidity) }}{% endfor %}
+</tbody></table></div>
+<p class="note">Sample statistics (ddof = 1). Variance is in squared units. Skewness g1 = m3/m2<sup>3/2</sup>.</p>
+<p>{{ t.temperature }}</p><p>{{ t.humidity }}</p></section>
+
+<section class="card"><h2>Graphs</h2>
+<div class="figs">
+{% set caps = [('fig1_timeseries.png','Temperature and humidity over January 2024; shaded = Fan ON.', t.daily),('fig2_boxplot.png','Distribution by fan state (box = IQR, whiskers 1.5 x IQR).', t.groups),('fig3_scatter.png','Temperature versus humidity by fan state.', t.correlation),('fig4_rolling_sd_hist.png','Distribution of one-hour rolling temperature SD.', t.time_of_day)] %}
+{% for f, cap, txt in caps %}<figure><img src="{{ url_for('outputs', kind='static', filename=f) }}" alt="{{ cap }}"><figcaption><b>{{ cap }}</b> {{ txt }}</figcaption></figure>{% endfor %}
+</div></section>
+
+<section class="card"><h2>Animation 1: cumulative reveal</h2>
+<p class="note">Frame variable: <b>day of January 2024</b> (1-31); each frame adds that day's observations to the temperature series (top, &deg;C) and the one-hour rolling SD (bottom, &deg;C). Axes are fixed across frames. Use the Play/Pause controls under the plot.</p>
+<iframe class="anim" src="{{ url_for('outputs', kind='animations', filename='anim1_cumulative_reveal.html') }}" title="Cumulative reveal animation" loading="lazy"></iframe>
+<p>It shows that the daily warm-up and cool-down cycle repeats throughout the month and that rolling volatility spikes around the warm peaks.</p></section>
+
+<section class="card"><h2>Animation 2: daily temperature-humidity state</h2>
+<p class="note">Frame variable: <b>calendar day</b>; each frame shows only that day's 5-minute observations (temperature &deg;C vs humidity %), coloured by fan state. Axes are fixed across frames.</p>
+<iframe class="anim" src="{{ url_for('outputs', kind='animations', filename='anim2_daily_scatter.html') }}" title="Daily scatter animation" loading="lazy"></iframe>
+<p>It shows how the Fan ON cluster (warmer) separates from Fan OFF each day while humidity shifts between days.</p></section>
+
+<section class="card"><h2>Interpretation</h2><p>{{ t.correlation }}</p><p>{{ t.groups }}</p><p>{{ t.time_of_day }}</p><p>{{ t.daily }}</p></section>
+<section class="card"><h2>Downloads (protected)</h2><ul class="tight">
+{% for f in ['cleaned_data.csv','descriptive_statistics.csv','daily_volatility.csv','cleaning_summary.json'] %}<li><a href="{{ url_for('outputs', kind='tables', filename=f) }}">{{ f }}</a></li>{% endfor %}
+</ul></section>
+{% endif %}
+{% endblock %}

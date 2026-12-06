@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Topic ID {{ C.TOPIC_ID }} &middot; Smart Agriculture</p>
+  <h1>{{ C.TITLE }}</h1>
+  <p class="lead">How variable are temperature and humidity inside a smart greenhouse, and how does that volatility differ between fan-ON and fan-OFF operating conditions?</p>
+  <div class="row">
+    {% if current_user.is_authenticated %}<a class="btn" href="{{ url_for('dashboard') }}">Open dashboard</a>
+    {% else %}<a class="btn" href="{{ url_for('login') }}">Sign in</a><a class="btn ghost" href="{{ url_for('register') }}">Create account</a>{% endif %}
+  </div>
+</section>
+<section class="grid3">
+  <div class="card"><h3>Engineering problem</h3><p>Crop stress depends on how quickly and how widely the greenhouse climate swings, not only on its average. This project quantifies that volatility from real logger data.</p></div>
+  <div class="card"><h3>Purpose of the application</h3><p>A protected Python/Flask workbench that loads the dataset, applies the approved filter, cleans it, computes NumPy statistics and shows three+ graphs and two playable animations.</p></div>
+  <div class="card"><h3>Dataset</h3><p>IoT Agriculture 2024 (Tikrit University smart greenhouse), January 2024 subset. <a href="{{ url_for('methodology') }}">Read the methodology</a>.</p></div>
+</section>
+{% endblock %}

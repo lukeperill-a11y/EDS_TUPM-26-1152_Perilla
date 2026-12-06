@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Dataset - AGR-04{% endblock %}
+{% block main_class %}wrap wide{% endblock %}
+{% block content %}
+<h1>Dataset &amp; analysis view</h1>
+{% if not data %}<div class="card"><p>No results yet. Run the analysis from the <a href="{{ url_for('dashboard') }}">dashboard</a>.</p></div>
+{% else %}{% set c = data.cleaning %}{% set g = data.results.groups %}
+<section class="card"><h2>Approved unique filter</h2><p>Valid timestamp within <b>{{ data.meta.filter }}</b>, applied after parsing and before cleaning. Source: <a href="{{ data.meta.dataset_url }}">Kaggle: IoT Agriculture 2024</a> ({{ data.meta.license }}).</p></section>
+<section class="card"><h2>Cleaning summary (row counts by stage)</h2><div class="scroll"><table><thead><tr><th>Stage</th><th>Operation</th><th>Rows / count</th></tr></thead><tbody>
+<tr><td>1 Load</td><td>Raw rows read</td><td>{{ c.raw_rows }}</td></tr>
+<tr><td>2 Standardize</td><td>Unparseable timestamps</td><td>{{ c.unparseable_timestamps }}</td></tr>
+<tr><td>3 Filter</td><td>Excluded: invalid timestamp / outside window</td><td>{{ c.excluded_invalid_timestamp }} / {{ c.excluded_outside_window }}</td></tr>
+<tr><td>3 Filter</td><td>Rows retained</td><td>{{ c.rows_after_filter }}</td></tr>
+<tr><td>4 Clean</td><td>Exact duplicates removed</td><td>{{ c.exact_duplicates_removed }}</td></tr>
+<tr><td>4 Clean</td><td>Humidity = 0 % flagged invalid (set missing)</td><td>{{ c.invalid_humidity_zero_flagged }}</td></tr>
+<tr><td>4 Clean</td><td>Missing temperature / out-of-range humidity</td><td>{{ c.missing_temperature }} / {{ c.invalid_humidity_out_of_range }}</td></tr>
+<tr><td>4 Clean</td><td>Aggregated to 5-minute grid (median); bins with several readings</td><td>{{ c.bins_with_multiple_readings }}</td></tr>
+<tr><td>4 Clean</td><td>Empty 5-minute bins (not imputed)</td><td>{{ c.empty_5min_bins }}</td></tr>
+<tr><td>4 Clean</td><td><b>Final rows</b> (humidity missing: {{ c.final_missing_humidity }})</td><td><b>{{ c.final_rows }}</b></td></tr>
+</tbody></table></div></section>
+<section class="card"><h2>Comparison groups</h2><div class="scroll"><table><thead><tr><th>Group</th><th>n</th><th>Mean temp (°C)</th><th>Temp SD (°C)</th><th>Mean humidity (%)</th><th>Humidity SD (%)</th><th>Mean 1-h rolling temp SD (°C)</th></tr></thead><tbody>
+{% for k, v in g.items() %}<tr><th>{{ k }}</th><td>{{ v.n }}</td><td>{{ v.temperature.mean|f }}</td><td>{{ v.temperature.std|f }}</td><td>{{ v.humidity.mean|f }}</td><td>{{ v.humidity.std|f }}</td><td>{{ v.temp_roll_sd_mean|f }}</td></tr>{% endfor %}
+</tbody></table></div><p class="note">{{ data.interpretation.groups }}</p></section>
+<section class="card"><h2>Outlier assessment (IQR rule, k = 1.5)</h2><div class="scroll"><table><thead><tr><th>Variable</th><th>Lower fence</th><th>Upper fence</th><th>Low flagged</th><th>High flagged</th><th>% flagged</th></tr></thead><tbody>
+{% for k, s in data.results.variables.items() %}<tr><th>{{ k|capitalize }}</th><td>{{ s.outlier_low_fence|f }}</td><td>{{ s.outlier_high_fence|f }}</td><td>{{ s.outliers_low }}</td><td>{{ s.outliers_high }}</td><td>{{ s.outlier_pct|f }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="card"><h2>Cleaned-data preview (first 10 rows)</h2><div class="scroll"><table><thead><tr><th>timestamp</th><th>temperature_c</th><th>humidity_pct</th><th>fan_on</th><th>readings_in_bin</th><th>fan_state</th><th>hour</th></tr></thead><tbody>
+{% for row in data.preview %}<tr><td>{{ row.timestamp }}</td><td>{{ row.temperature_c }}</td><td>{{ row.humidity_pct }}</td><td>{{ row.fan_on }}</td><td>{{ row.readings_in_bin }}</td><td>{{ row.fan_state }}</td><td>{{ row.hour }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="card"><h2>Processing time</h2><p class="note">Measured with <code>time.perf_counter</code> for the last run (seconds).</p><ul class="tight">{% for k, v in data.timings.items() %}<li>{{ k }}: <b>{{ v }}</b></li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

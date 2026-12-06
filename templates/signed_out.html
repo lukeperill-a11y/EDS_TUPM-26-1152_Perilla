@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Signed out - AGR-04{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block main_class %}authwrap{% endblock %}
+{% block bg %}{% include '_authbg.html' %}{% endblock %}
+{% block content %}
+<section class="card auth-card center">
+  <svg class="check" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34"/><path d="M24 41 L36 53 L57 29"/></svg>
+  <h1>You have been signed out</h1>
+  <p class="muted">Your session has ended. Protected research pages now require signing in again.</p>
+  <a class="btn" href="{{ url_for('login') }}">Sign in again</a>
+</section>
+{% endblock %}
